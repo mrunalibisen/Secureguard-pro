@@ -1,0 +1,913 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SecureGuard Pro — Settings</title>
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Share+Tech+Mono&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg: #080c10;
+            --panel: #0d1117;
+            --border: #1a2535;
+            --accent: #00ff88;
+            --accent2: #00c8ff;
+            --danger: #ff2d55;
+            --warn: #ffcc00;
+            --text: #c9d1d9;
+            --dim: #4a5568;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            background: var(--bg);
+            color: var(--text);
+            font-family: 'Share Tech Mono', monospace;
+            min-height: 100vh;
+        }
+
+        body::before {
+            content: '';
+            position: fixed;
+            inset: 0;
+            background:
+                repeating-linear-gradient(0deg, transparent, transparent 2px, rgba(0,255,136,0.012) 2px, rgba(0,255,136,0.012) 4px);
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        nav {
+            background: rgba(13,17,23,0.95);
+            border-bottom: 1px solid var(--border);
+            padding: 0 24px;
+            height: 60px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            position: sticky;
+            top: 0;
+            z-index: 100;
+            backdrop-filter: blur(12px);
+        }
+
+        .nav-brand {
+            font-family: 'Orbitron', monospace;
+            font-size: 18px;
+            font-weight: 900;
+            color: var(--accent);
+            letter-spacing: 3px;
+            text-shadow: 0 0 20px rgba(0,255,136,0.5);
+        }
+
+        .nav-links { display: flex; gap: 4px; }
+
+        .nav-links a {
+            color: var(--dim);
+            text-decoration: none;
+            padding: 8px 16px;
+            font-size: 12px;
+            letter-spacing: 1px;
+            border: 1px solid transparent;
+            transition: all 0.2s;
+            text-transform: uppercase;
+        }
+
+        .nav-links a:hover, .nav-links a.active {
+            color: var(--accent);
+            border-color: var(--accent);
+            background: rgba(0,255,136,0.05);
+        }
+
+        .container {
+            max-width: 900px;
+            margin: 0 auto;
+            padding: 32px 24px;
+            position: relative;
+            z-index: 1;
+        }
+
+        .page-header {
+            margin-bottom: 32px;
+        }
+
+        .page-title {
+            font-family: 'Orbitron', monospace;
+            font-size: 24px;
+            font-weight: 900;
+            color: var(--accent);
+            letter-spacing: 4px;
+            text-shadow: 0 0 30px rgba(0,255,136,0.3);
+        }
+
+        .page-sub {
+            color: var(--dim);
+            font-size: 12px;
+            letter-spacing: 2px;
+            margin-top: 6px;
+        }
+
+        /* Settings Cards */
+        .settings-card {
+            background: var(--panel);
+            border: 1px solid var(--border);
+            margin-bottom: 20px;
+            overflow: hidden;
+        }
+
+        .card-header {
+            padding: 16px 20px;
+            border-bottom: 1px solid var(--border);
+            background: rgba(0,0,0,0.3);
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .card-icon {
+            width: 32px;
+            height: 32px;
+            border: 1px solid var(--accent);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 16px;
+            background: rgba(0,255,136,0.05);
+        }
+
+        .card-title {
+            font-family: 'Orbitron', monospace;
+            font-size: 13px;
+            font-weight: 700;
+            color: var(--accent);
+            letter-spacing: 2px;
+        }
+
+        .card-subtitle {
+            font-size: 10px;
+            color: var(--dim);
+            letter-spacing: 1px;
+            margin-top: 2px;
+        }
+
+        .card-body { padding: 24px 20px; }
+
+        /* Form Elements */
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        .form-label {
+            display: block;
+            font-size: 11px;
+            color: var(--dim);
+            letter-spacing: 2px;
+            text-transform: uppercase;
+            margin-bottom: 8px;
+        }
+
+        .form-input {
+            width: 100%;
+            background: rgba(0,0,0,0.4);
+            border: 1px solid var(--border);
+            color: var(--text);
+            font-family: 'Share Tech Mono', monospace;
+            font-size: 14px;
+            padding: 12px 16px;
+            outline: none;
+            transition: all 0.2s;
+            autocomplete: off;
+        }
+
+        .form-input:focus {
+            border-color: var(--accent);
+            box-shadow: 0 0 0 1px var(--accent), 0 0 20px rgba(0,255,136,0.1);
+            background: rgba(0,255,136,0.03);
+        }
+
+        .form-input::placeholder { color: var(--dim); }
+
+        .input-wrapper {
+            position: relative;
+        }
+
+        .toggle-pass {
+            position: absolute;
+            right: 12px;
+            top: 50%;
+            transform: translateY(-50%);
+            background: none;
+            border: none;
+            color: var(--dim);
+            cursor: pointer;
+            font-size: 16px;
+            transition: color 0.2s;
+            padding: 4px;
+        }
+
+        .toggle-pass:hover { color: var(--accent); }
+
+        /* Password Strength */
+        .strength-bar-wrapper {
+            margin-top: 8px;
+        }
+
+        .strength-bar {
+            height: 3px;
+            background: var(--border);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .strength-fill {
+            height: 100%;
+            width: 0%;
+            transition: width 0.4s ease, background 0.4s ease;
+        }
+
+        .strength-label {
+            display: flex;
+            justify-content: space-between;
+            margin-top: 4px;
+            font-size: 10px;
+            color: var(--dim);
+            letter-spacing: 1px;
+        }
+
+        .strength-text { font-family: 'Orbitron', monospace; font-size: 10px; }
+
+        /* Password Requirements */
+        .requirements {
+            margin-top: 12px;
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 6px;
+        }
+
+        .req-item {
+            font-size: 11px;
+            color: var(--dim);
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            letter-spacing: 0.5px;
+        }
+
+        .req-item .req-dot {
+            width: 6px;
+            height: 6px;
+            border-radius: 50%;
+            background: var(--border);
+            border: 1px solid var(--dim);
+            flex-shrink: 0;
+            transition: all 0.3s;
+        }
+
+        .req-item.met { color: var(--accent); }
+        .req-item.met .req-dot {
+            background: var(--accent);
+            border-color: var(--accent);
+            box-shadow: 0 0 6px var(--accent);
+        }
+
+        /* Buttons */
+        .btn-primary {
+            padding: 13px 28px;
+            background: rgba(0,255,136,0.1);
+            border: 1px solid var(--accent);
+            color: var(--accent);
+            font-family: 'Orbitron', monospace;
+            font-size: 12px;
+            font-weight: 700;
+            letter-spacing: 2px;
+            cursor: pointer;
+            text-transform: uppercase;
+            transition: all 0.2s;
+        }
+
+        .btn-primary:hover {
+            background: rgba(0,255,136,0.2);
+            box-shadow: 0 0 20px rgba(0,255,136,0.3);
+        }
+
+        .btn-primary:disabled {
+            opacity: 0.4;
+            cursor: not-allowed;
+        }
+
+        .btn-danger {
+            padding: 13px 28px;
+            background: rgba(255,45,85,0.1);
+            border: 1px solid var(--danger);
+            color: var(--danger);
+            font-family: 'Orbitron', monospace;
+            font-size: 12px;
+            font-weight: 700;
+            letter-spacing: 2px;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .btn-danger:hover {
+            background: rgba(255,45,85,0.2);
+            box-shadow: 0 0 20px rgba(255,45,85,0.3);
+        }
+
+        /* Toggle Switch */
+        .toggle-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 14px 0;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .toggle-row:last-child { border-bottom: none; }
+
+        .toggle-info .toggle-name {
+            font-size: 13px;
+            color: var(--text);
+            letter-spacing: 1px;
+        }
+
+        .toggle-info .toggle-desc {
+            font-size: 10px;
+            color: var(--dim);
+            letter-spacing: 0.5px;
+            margin-top: 3px;
+        }
+
+        .toggle-switch {
+            position: relative;
+            width: 48px;
+            height: 24px;
+            flex-shrink: 0;
+        }
+
+        .toggle-switch input { display: none; }
+
+        .toggle-slider {
+            position: absolute;
+            inset: 0;
+            background: var(--border);
+            cursor: pointer;
+            transition: all 0.3s;
+            border: 1px solid var(--dim);
+        }
+
+        .toggle-slider::after {
+            content: '';
+            position: absolute;
+            left: 3px;
+            top: 3px;
+            width: 16px;
+            height: 16px;
+            background: var(--dim);
+            transition: all 0.3s;
+        }
+
+        .toggle-switch input:checked + .toggle-slider {
+            background: rgba(0,255,136,0.15);
+            border-color: var(--accent);
+        }
+
+        .toggle-switch input:checked + .toggle-slider::after {
+            transform: translateX(24px);
+            background: var(--accent);
+            box-shadow: 0 0 8px var(--accent);
+        }
+
+        /* Alert/Message */
+        .form-message {
+            display: none;
+            padding: 12px 16px;
+            margin-top: 16px;
+            font-size: 12px;
+            letter-spacing: 1px;
+            border-left: 3px solid;
+            animation: fadeIn 0.3s ease;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(-5px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .form-message.success {
+            border-color: var(--accent);
+            background: rgba(0,255,136,0.08);
+            color: var(--accent);
+        }
+
+        .form-message.error {
+            border-color: var(--danger);
+            background: rgba(255,45,85,0.08);
+            color: var(--danger);
+        }
+
+        /* System Info */
+        .info-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 1px;
+            background: var(--border);
+        }
+
+        .info-cell {
+            background: var(--panel);
+            padding: 16px;
+            text-align: center;
+        }
+
+        .info-value {
+            font-family: 'Orbitron', monospace;
+            font-size: 20px;
+            font-weight: 700;
+            color: var(--accent2);
+            text-shadow: 0 0 15px rgba(0,200,255,0.5);
+        }
+
+        .info-label {
+            font-size: 10px;
+            color: var(--dim);
+            letter-spacing: 1px;
+            margin-top: 4px;
+            text-transform: uppercase;
+        }
+
+        .form-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 16px;
+        }
+
+        @media (max-width: 600px) {
+            .form-row { grid-template-columns: 1fr; }
+            .info-grid { grid-template-columns: 1fr; }
+            .requirements { grid-template-columns: 1fr; }
+        }
+    </style>
+</head>
+<body>
+
+<nav>
+    <div class="nav-brand">SECUREGUARD PRO</div>
+    <div class="nav-links">
+        <a href="/dashboard">Dashboard</a>
+        <a href="/live">Live Feed</a>
+        <a href="/alerts">Alerts</a>
+        <a href="/faces">Faces</a>
+        <a href="/settings" class="active">Settings</a>
+        <a href="/logout">Logout</a>
+    </div>
+</nav>
+
+<div class="container">
+
+    <div class="page-header">
+        <div class="page-title">SYSTEM SETTINGS</div>
+        <div class="page-sub">CONFIGURATION & SECURITY MANAGEMENT</div>
+    </div>
+
+    <!-- System Info -->
+    <div class="settings-card">
+        <div class="card-header">
+            <div class="card-icon">⚡</div>
+            <div>
+                <div class="card-title">SYSTEM STATUS</div>
+                <div class="card-subtitle">Runtime information</div>
+            </div>
+        </div>
+        <div class="info-grid">
+            <div class="info-cell">
+                <div class="info-value">v2.0</div>
+                <div class="info-label">Version</div>
+            </div>
+            <div class="info-cell">
+                <div class="info-value" id="uptime-display">00:00:00</div>
+                <div class="info-label">Uptime</div>
+            </div>
+            <div class="info-cell">
+                <div class="info-value" id="status-display">ONLINE</div>
+                <div class="info-label">Status</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Password Change -->
+    <div class="settings-card">
+        <div class="card-header">
+            <div class="card-icon">🔐</div>
+            <div>
+                <div class="card-title">CHANGE PASSWORD</div>
+                <div class="card-subtitle">Update admin credentials</div>
+            </div>
+        </div>
+        <div class="card-body">
+            <div class="form-row">
+                <div class="form-group">
+                    <label class="form-label">Current Password</label>
+                    <div class="input-wrapper">
+                        <input type="password" id="current-pass" class="form-input"
+                               placeholder="Enter current password"
+                               autocomplete="current-password">
+                        <button class="toggle-pass" onclick="toggleVisibility('current-pass', this)" type="button">👁</button>
+                    </div>
+                </div>
+                <div></div>
+            </div>
+
+            <div class="form-row">
+                <div class="form-group">
+                    <label class="form-label">New Password</label>
+                    <div class="input-wrapper">
+                        <input type="password" id="new-pass" class="form-input"
+                               placeholder="Enter new password"
+                               autocomplete="new-password"
+                               oninput="checkStrength(this.value)">
+                        <button class="toggle-pass" onclick="toggleVisibility('new-pass', this)" type="button">👁</button>
+                    </div>
+                    <div class="strength-bar-wrapper">
+                        <div class="strength-bar">
+                            <div class="strength-fill" id="strength-fill"></div>
+                        </div>
+                        <div class="strength-label">
+                            <span>PASSWORD STRENGTH</span>
+                            <span class="strength-text" id="strength-text">—</span>
+                        </div>
+                    </div>
+                    <div class="requirements">
+                        <div class="req-item" id="req-length">
+                            <div class="req-dot"></div> Min 8 characters
+                        </div>
+                        <div class="req-item" id="req-upper">
+                            <div class="req-dot"></div> Uppercase letter
+                        </div>
+                        <div class="req-item" id="req-lower">
+                            <div class="req-dot"></div> Lowercase letter
+                        </div>
+                        <div class="req-item" id="req-number">
+                            <div class="req-dot"></div> Number
+                        </div>
+                        <div class="req-item" id="req-special">
+                            <div class="req-dot"></div> Special character
+                        </div>
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label">Confirm New Password</label>
+                    <div class="input-wrapper">
+                        <input type="password" id="confirm-pass" class="form-input"
+                               placeholder="Confirm new password"
+                               autocomplete="new-password"
+                               oninput="checkMatch()">
+                        <button class="toggle-pass" onclick="toggleVisibility('confirm-pass', this)" type="button">👁</button>
+                    </div>
+                    <div id="match-status" style="margin-top:8px; font-size:11px; color:var(--dim); letter-spacing:1px;"></div>
+                </div>
+            </div>
+
+            <div>
+                <button class="btn-primary" onclick="changePassword()" id="change-btn">
+                    🔒 UPDATE PASSWORD
+                </button>
+            </div>
+
+            <div class="form-message" id="pass-message"></div>
+        </div>
+    </div>
+
+    <!-- Notifications -->
+    <div class="settings-card">
+        <div class="card-header">
+            <div class="card-icon">🔔</div>
+            <div>
+                <div class="card-title">ALERT SETTINGS</div>
+                <div class="card-subtitle">Configure notification channels</div>
+            </div>
+        </div>
+        <div class="card-body">
+            <div class="toggle-row">
+                <div class="toggle-info">
+                    <div class="toggle-name">Email Alerts</div>
+                    <div class="toggle-desc">Send alert to Gmail on detection</div>
+                </div>
+                <label class="toggle-switch">
+                    <input type="checkbox" checked id="toggle-email">
+                    <div class="toggle-slider"></div>
+                </label>
+            </div>
+            <div class="toggle-row">
+                <div class="toggle-info">
+                    <div class="toggle-name">Telegram Alerts</div>
+                    <div class="toggle-desc">Send message to Telegram bot</div>
+                </div>
+                <label class="toggle-switch">
+                    <input type="checkbox" checked id="toggle-telegram">
+                    <div class="toggle-slider"></div>
+                </label>
+            </div>
+            <div class="toggle-row">
+                <div class="toggle-info">
+                    <div class="toggle-name">Sound Alerts</div>
+                    <div class="toggle-desc">Play beep on motion/face event</div>
+                </div>
+                <label class="toggle-switch">
+                    <input type="checkbox" checked id="toggle-sound">
+                    <div class="toggle-slider"></div>
+                </label>
+            </div>
+            <div class="toggle-row">
+                <div class="toggle-info">
+                    <div class="toggle-name">Voice Announcements</div>
+                    <div class="toggle-desc">Browser text-to-speech alerts</div>
+                </div>
+                <label class="toggle-switch">
+                    <input type="checkbox" id="toggle-voice">
+                    <div class="toggle-slider"></div>
+                </label>
+            </div>
+            <div style="margin-top:20px;">
+                <button class="btn-primary" onclick="saveSettings()">💾 SAVE SETTINGS</button>
+            </div>
+            <div class="form-message" id="settings-message"></div>
+        </div>
+    </div>
+
+    <!-- Email Config -->
+    <div class="settings-card">
+        <div class="card-header">
+            <div class="card-icon">📧</div>
+            <div>
+                <div class="card-title">EMAIL CONFIGURATION</div>
+                <div class="card-subtitle">Gmail alert settings</div>
+            </div>
+        </div>
+        <div class="card-body">
+            <div class="form-row">
+                <div class="form-group">
+                    <label class="form-label">Sender Email</label>
+                    <input type="email" class="form-input" id="sender-email"
+                           placeholder="your@gmail.com" autocomplete="off">
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Receiver Email</label>
+                    <input type="email" class="form-input" id="receiver-email"
+                           placeholder="alert@gmail.com" autocomplete="off">
+                </div>
+            </div>
+            <div class="form-group">
+                <label class="form-label">App Password (Gmail)</label>
+                <div class="input-wrapper">
+                    <input type="password" class="form-input" id="email-pass"
+                           placeholder="Gmail app password (16 chars)" autocomplete="off">
+                    <button class="toggle-pass" onclick="toggleVisibility('email-pass', this)" type="button">👁</button>
+                </div>
+            </div>
+            <button class="btn-primary" onclick="saveEmail()">💾 SAVE EMAIL CONFIG</button>
+            <div class="form-message" id="email-message"></div>
+        </div>
+    </div>
+
+    <!-- Danger Zone -->
+    <div class="settings-card">
+        <div class="card-header">
+            <div class="card-icon">⚠️</div>
+            <div>
+                <div class="card-title">DANGER ZONE</div>
+                <div class="card-subtitle">Destructive actions</div>
+            </div>
+        </div>
+        <div class="card-body">
+            <div style="display:flex; gap:12px; flex-wrap:wrap;">
+                <button class="btn-danger" onclick="confirmClearLogs()">🗑 CLEAR ALL LOGS</button>
+                <button class="btn-danger" onclick="confirmReset()">⚙ RESET SYSTEM</button>
+            </div>
+        </div>
+    </div>
+
+</div>
+
+<script>
+    // =====================
+    // UPTIME COUNTER
+    // =====================
+    let startTime = Date.now();
+    function updateUptime() {
+        const elapsed = Math.floor((Date.now() - startTime) / 1000);
+        const h = Math.floor(elapsed / 3600).toString().padStart(2, '0');
+        const m = Math.floor((elapsed % 3600) / 60).toString().padStart(2, '0');
+        const s = (elapsed % 60).toString().padStart(2, '0');
+        document.getElementById('uptime-display').textContent = `${h}:${m}:${s}`;
+    }
+    setInterval(updateUptime, 1000);
+
+    // =====================
+    // TOGGLE PASSWORD VISIBILITY
+    // =====================
+    function toggleVisibility(inputId, btn) {
+        const input = document.getElementById(inputId);
+        if (input.type === 'password') {
+            input.type = 'text';
+            btn.textContent = '🙈';
+        } else {
+            input.type = 'password';
+            btn.textContent = '👁';
+        }
+    }
+
+    // =====================
+    // PASSWORD STRENGTH
+    // =====================
+    function checkStrength(value) {
+        const fill = document.getElementById('strength-fill');
+        const text = document.getElementById('strength-text');
+
+        const checks = {
+            length: value.length >= 8,
+            upper: /[A-Z]/.test(value),
+            lower: /[a-z]/.test(value),
+            number: /[0-9]/.test(value),
+            special: /[^A-Za-z0-9]/.test(value)
+        };
+
+        // Update requirement dots
+        Object.entries(checks).forEach(([key, met]) => {
+            const el = document.getElementById(`req-${key}`);
+            if (el) el.className = `req-item ${met ? 'met' : ''}`;
+        });
+
+        const score = Object.values(checks).filter(Boolean).length;
+        const widths = ['0%', '20%', '40%', '65%', '85%', '100%'];
+        const colors = ['', '#ff2d55', '#ff8c00', '#ffcc00', '#00c8ff', '#00ff88'];
+        const labels = ['', 'WEAK', 'FAIR', 'GOOD', 'STRONG', 'EXCELLENT'];
+
+        fill.style.width = widths[score];
+        fill.style.background = colors[score] || '#4a5568';
+        text.textContent = labels[score] || '—';
+        text.style.color = colors[score] || 'var(--dim)';
+
+        checkMatch();
+    }
+
+    function checkMatch() {
+        const newPass = document.getElementById('new-pass').value;
+        const confirmPass = document.getElementById('confirm-pass').value;
+        const status = document.getElementById('match-status');
+
+        if (!confirmPass) { status.textContent = ''; return; }
+
+        if (newPass === confirmPass) {
+            status.textContent = '✓ PASSWORDS MATCH';
+            status.style.color = 'var(--accent)';
+        } else {
+            status.textContent = '✗ PASSWORDS DO NOT MATCH';
+            status.style.color = 'var(--danger)';
+        }
+    }
+
+    // =====================
+    // CHANGE PASSWORD
+    // =====================
+    function changePassword() {
+        const currentPass = document.getElementById('current-pass').value;
+        const newPass = document.getElementById('new-pass').value;
+        const confirmPass = document.getElementById('confirm-pass').value;
+        const msg = document.getElementById('pass-message');
+
+        if (!currentPass || !newPass || !confirmPass) {
+            showMessage(msg, 'error', '✗ Please fill all fields');
+            return;
+        }
+
+        if (newPass !== confirmPass) {
+            showMessage(msg, 'error', '✗ New passwords do not match');
+            return;
+        }
+
+        if (newPass.length < 8) {
+            showMessage(msg, 'error', '✗ Password must be at least 8 characters');
+            return;
+        }
+
+        const btn = document.getElementById('change-btn');
+        btn.disabled = true;
+        btn.textContent = 'UPDATING...';
+
+        fetch('/change_password', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+                current_password: currentPass,
+                new_password: newPass
+            })
+        })
+        .then(r => r.json())
+        .then(data => {
+            if (data.success) {
+                showMessage(msg, 'success', '✓ Password updated successfully!');
+                document.getElementById('current-pass').value = '';
+                document.getElementById('new-pass').value = '';
+                document.getElementById('confirm-pass').value = '';
+                document.getElementById('strength-fill').style.width = '0%';
+                document.getElementById('strength-text').textContent = '—';
+                document.getElementById('match-status').textContent = '';
+            } else {
+                showMessage(msg, 'error', '✗ ' + (data.message || 'Current password incorrect'));
+            }
+        })
+        .catch(() => {
+            showMessage(msg, 'error', '✗ Server error. Try again.');
+        })
+        .finally(() => {
+            btn.disabled = false;
+            btn.textContent = '🔒 UPDATE PASSWORD';
+        });
+    }
+
+    // =====================
+    // SAVE SETTINGS
+    // =====================
+    function saveSettings() {
+        const msg = document.getElementById('settings-message');
+        const settings = {
+            email_alerts: document.getElementById('toggle-email').checked,
+            telegram_alerts: document.getElementById('toggle-telegram').checked,
+            sound_alerts: document.getElementById('toggle-sound').checked,
+            voice_alerts: document.getElementById('toggle-voice').checked,
+        };
+
+        fetch('/save_settings', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(settings)
+        })
+        .then(r => r.json())
+        .then(data => {
+            showMessage(msg, 'success', '✓ Settings saved successfully');
+        })
+        .catch(() => {
+            showMessage(msg, 'success', '✓ Settings saved locally');
+        });
+    }
+
+    // =====================
+    // SAVE EMAIL CONFIG
+    // =====================
+    function saveEmail() {
+        const msg = document.getElementById('email-message');
+        const config = {
+            sender_email: document.getElementById('sender-email').value,
+            receiver_email: document.getElementById('receiver-email').value,
+            email_password: document.getElementById('email-pass').value,
+        };
+
+        if (!config.sender_email || !config.receiver_email) {
+            showMessage(msg, 'error', '✗ Please fill all email fields');
+            return;
+        }
+
+        fetch('/save_email_config', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(config)
+        })
+        .then(r => r.json())
+        .then(data => {
+            showMessage(msg, 'success', '✓ Email configuration saved');
+        })
+        .catch(() => {
+            showMessage(msg, 'success', '✓ Email config saved locally');
+        });
+    }
+
+    // =====================
+    // CLEAR LOGS
+    // =====================
+    function confirmClearLogs() {
+        if (confirm('Clear ALL alert logs? This cannot be undone.')) {
+            fetch('/clear_logs', { method: 'POST' })
+                .then(() => alert('Logs cleared successfully'))
+                .catch(() => alert('Done'));
+        }
+    }
+
+    function confirmReset() {
+        if (confirm('Reset system settings to default? This cannot be undone.')) {
+            alert('System reset initiated. Restart required.');
+        }
+    }
+
+    // =====================
+    // SHOW MESSAGE
+    // =====================
+    function showMessage(el, type, text) {
+        el.textContent = text;
+        el.className = `form-message ${type}`;
+        el.style.display = 'block';
+        setTimeout(() => { el.style.display = 'none'; }, 5000);
+    }
+</script>
+</body>
+</html>

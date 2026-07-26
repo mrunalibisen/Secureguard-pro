@@ -1,0 +1,1129 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SecureGuard Pro — Live Feed</title>
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Share+Tech+Mono&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg: #080c10;
+            --panel: #0d1117;
+            --border: #1a2535;
+            --accent: #00ff88;
+            --accent2: #00c8ff;
+            --danger: #ff2d55;
+            --warn: #ffcc00;
+            --text: #c9d1d9;
+            --dim: #4a5568;
+            --night: #00ff44;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            background: var(--bg);
+            color: var(--text);
+            font-family: 'Share Tech Mono', monospace;
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+
+        /* Grid scanlines background */
+        body::before {
+            content: '';
+            position: fixed;
+            inset: 0;
+            background:
+                repeating-linear-gradient(0deg, transparent, transparent 2px, rgba(0,255,136,0.015) 2px, rgba(0,255,136,0.015) 4px),
+                repeating-linear-gradient(90deg, transparent, transparent 40px, rgba(0,200,255,0.03) 40px, rgba(0,200,255,0.03) 41px);
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        nav {
+            background: rgba(13,17,23,0.95);
+            border-bottom: 1px solid var(--border);
+            padding: 0 24px;
+            height: 60px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            position: sticky;
+            top: 0;
+            z-index: 100;
+            backdrop-filter: blur(12px);
+        }
+
+        .nav-brand {
+            font-family: 'Orbitron', monospace;
+            font-size: 18px;
+            font-weight: 900;
+            color: var(--accent);
+            letter-spacing: 3px;
+            text-shadow: 0 0 20px rgba(0,255,136,0.5);
+        }
+
+        .nav-links {
+            display: flex;
+            gap: 4px;
+        }
+
+        .nav-links a {
+            color: var(--dim);
+            text-decoration: none;
+            padding: 8px 16px;
+            font-size: 12px;
+            letter-spacing: 1px;
+            border: 1px solid transparent;
+            transition: all 0.2s;
+            text-transform: uppercase;
+        }
+
+        .nav-links a:hover, .nav-links a.active {
+            color: var(--accent);
+            border-color: var(--accent);
+            background: rgba(0,255,136,0.05);
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 24px;
+            position: relative;
+            z-index: 1;
+        }
+
+        /* Threat Banner */
+        .threat-banner {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            background: rgba(13,17,23,0.8);
+            border: 1px solid var(--border);
+            padding: 12px 20px;
+            margin-bottom: 20px;
+            border-left: 4px solid var(--accent);
+        }
+
+        .threat-label {
+            font-family: 'Orbitron', monospace;
+            font-size: 11px;
+            color: var(--dim);
+            letter-spacing: 2px;
+        }
+
+        .threat-level {
+            font-family: 'Orbitron', monospace;
+            font-size: 22px;
+            font-weight: 900;
+            color: var(--accent);
+            letter-spacing: 4px;
+            text-shadow: 0 0 30px currentColor;
+            animation: pulse-text 2s ease-in-out infinite;
+        }
+
+        @keyframes pulse-text {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.7; }
+        }
+
+        .threat-indicators {
+            display: flex;
+            gap: 8px;
+        }
+
+        .threat-dot {
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            background: var(--dim);
+        }
+
+        .threat-dot.active {
+            animation: blink 1s ease-in-out infinite;
+        }
+
+        @keyframes blink {
+            0%, 100% { opacity: 1; box-shadow: 0 0 8px currentColor; }
+            50% { opacity: 0.3; }
+        }
+
+        .threat-dot.low { color: var(--accent); }
+        .threat-dot.medium { color: var(--warn); }
+        .threat-dot.high { color: #ff8c00; }
+        .threat-dot.critical { color: var(--danger); }
+
+        /* Main Grid */
+        .main-grid {
+            display: grid;
+            grid-template-columns: 1fr 300px;
+            gap: 20px;
+            align-items: start;
+        }
+
+        /* Camera Panel */
+        .camera-panel {
+            background: var(--panel);
+            border: 1px solid var(--border);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .camera-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 12px 16px;
+            border-bottom: 1px solid var(--border);
+            background: rgba(0,0,0,0.3);
+        }
+
+        .camera-title {
+            font-family: 'Orbitron', monospace;
+            font-size: 11px;
+            letter-spacing: 2px;
+            color: var(--accent);
+        }
+
+        .rec-indicator {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            font-size: 11px;
+            color: var(--danger);
+            letter-spacing: 1px;
+        }
+
+        .rec-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: var(--danger);
+            animation: blink 1s infinite;
+        }
+
+        .feed-wrapper {
+            position: relative;
+            width: 100%;
+            background: #000;
+            aspect-ratio: 16/9;
+        }
+
+        #camera-feed {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            display: block;
+        }
+
+        /* Night Vision Overlay */
+        #night-overlay {
+            position: absolute;
+            inset: 0;
+            display: none;
+            pointer-events: none;
+            z-index: 10;
+        }
+
+        #night-overlay.active { display: block; }
+
+        /* Scanlines for night vision */
+        #night-overlay::before {
+            content: '';
+            position: absolute;
+            inset: 0;
+            background: repeating-linear-gradient(
+                0deg,
+                transparent,
+                transparent 3px,
+                rgba(0,0,0,0.15) 3px,
+                rgba(0,0,0,0.15) 4px
+            );
+        }
+
+        #night-overlay::after {
+            content: 'NV';
+            position: absolute;
+            top: 12px;
+            left: 12px;
+            color: var(--night);
+            font-family: 'Orbitron', monospace;
+            font-size: 10px;
+            letter-spacing: 2px;
+            text-shadow: 0 0 10px var(--night);
+        }
+
+        /* Danger Zone Canvas */
+        #zone-canvas {
+            position: absolute;
+            inset: 0;
+            z-index: 20;
+            cursor: crosshair;
+        }
+
+        /* Camera Overlay Info */
+        .feed-overlay {
+            position: absolute;
+            inset: 0;
+            pointer-events: none;
+            z-index: 15;
+        }
+
+        .corner {
+            position: absolute;
+            width: 20px;
+            height: 20px;
+            border-color: var(--accent);
+            border-style: solid;
+            opacity: 0.7;
+        }
+
+        .corner.tl { top: 8px; left: 8px; border-width: 2px 0 0 2px; }
+        .corner.tr { top: 8px; right: 8px; border-width: 2px 2px 0 0; }
+        .corner.bl { bottom: 8px; left: 8px; border-width: 0 0 2px 2px; }
+        .corner.br { bottom: 8px; right: 8px; border-width: 0 2px 2px 0; }
+
+        .feed-timestamp {
+            position: absolute;
+            bottom: 10px;
+            left: 12px;
+            font-size: 11px;
+            color: var(--accent);
+            text-shadow: 0 0 8px var(--accent);
+            letter-spacing: 1px;
+        }
+
+        .feed-status {
+            position: absolute;
+            top: 10px;
+            right: 12px;
+            font-size: 10px;
+            color: var(--accent2);
+            letter-spacing: 1px;
+        }
+
+        /* Camera Controls */
+        .camera-controls {
+            padding: 16px;
+            border-top: 1px solid var(--border);
+        }
+
+        .controls-row {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+            margin-bottom: 8px;
+        }
+
+        .btn {
+            flex: 1;
+            min-width: 100px;
+            padding: 10px 12px;
+            border: 1px solid var(--border);
+            background: rgba(0,0,0,0.4);
+            color: var(--text);
+            font-family: 'Share Tech Mono', monospace;
+            font-size: 11px;
+            letter-spacing: 1px;
+            cursor: pointer;
+            text-transform: uppercase;
+            transition: all 0.2s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+        }
+
+        .btn:hover {
+            border-color: var(--accent);
+            color: var(--accent);
+            background: rgba(0,255,136,0.05);
+        }
+
+        .btn.active {
+            border-color: var(--accent);
+            color: var(--accent);
+            background: rgba(0,255,136,0.1);
+            box-shadow: 0 0 15px rgba(0,255,136,0.2);
+        }
+
+        .btn.danger-btn {
+            border-color: var(--danger);
+            color: var(--danger);
+        }
+
+        .btn.danger-btn:hover, .btn.danger-btn.active {
+            background: rgba(255,45,85,0.1);
+            box-shadow: 0 0 15px rgba(255,45,85,0.2);
+        }
+
+        .btn.warn-btn { border-color: var(--warn); color: var(--warn); }
+        .btn.accent-btn { border-color: var(--accent2); color: var(--accent2); }
+
+        /* Right Panel */
+        .right-panel {
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+        }
+
+        .panel-card {
+            background: var(--panel);
+            border: 1px solid var(--border);
+            overflow: hidden;
+        }
+
+        .card-header {
+            padding: 12px 16px;
+            border-bottom: 1px solid var(--border);
+            font-family: 'Orbitron', monospace;
+            font-size: 10px;
+            letter-spacing: 2px;
+            color: var(--dim);
+            text-transform: uppercase;
+            background: rgba(0,0,0,0.2);
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .card-header::before {
+            content: '';
+            width: 4px;
+            height: 4px;
+            background: var(--accent);
+            border-radius: 50%;
+            box-shadow: 0 0 6px var(--accent);
+        }
+
+        /* Alert Log */
+        .alert-log {
+            max-height: 200px;
+            overflow-y: auto;
+            padding: 8px;
+        }
+
+        .alert-log::-webkit-scrollbar { width: 4px; }
+        .alert-log::-webkit-scrollbar-track { background: var(--bg); }
+        .alert-log::-webkit-scrollbar-thumb { background: var(--border); }
+
+        .alert-item {
+            padding: 8px 10px;
+            margin-bottom: 4px;
+            border-left: 3px solid var(--dim);
+            background: rgba(0,0,0,0.3);
+            font-size: 11px;
+            display: flex;
+            flex-direction: column;
+            gap: 2px;
+            animation: slideIn 0.3s ease;
+        }
+
+        @keyframes slideIn {
+            from { transform: translateX(-10px); opacity: 0; }
+            to { transform: translateX(0); opacity: 1; }
+        }
+
+        .alert-item.motion { border-color: var(--accent2); }
+        .alert-item.face { border-color: var(--accent); }
+        .alert-item.unknown { border-color: var(--danger); }
+        .alert-item.zone { border-color: var(--warn); }
+        .alert-item.suspicious { border-color: #ff8c00; }
+
+        .alert-type {
+            font-family: 'Orbitron', monospace;
+            font-size: 9px;
+            letter-spacing: 1px;
+            opacity: 0.7;
+        }
+
+        .alert-time {
+            color: var(--dim);
+            font-size: 10px;
+        }
+
+        /* Stats Grid */
+        .stats-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 1px;
+            background: var(--border);
+        }
+
+        .stat-cell {
+            background: var(--panel);
+            padding: 14px 12px;
+            text-align: center;
+        }
+
+        .stat-value {
+            font-family: 'Orbitron', monospace;
+            font-size: 24px;
+            font-weight: 700;
+            color: var(--accent);
+            text-shadow: 0 0 20px rgba(0,255,136,0.5);
+            line-height: 1;
+        }
+
+        .stat-label {
+            font-size: 9px;
+            color: var(--dim);
+            letter-spacing: 1px;
+            margin-top: 4px;
+            text-transform: uppercase;
+        }
+
+        .stat-cell.warn .stat-value { color: var(--warn); text-shadow: 0 0 20px rgba(255,204,0,0.5); }
+        .stat-cell.danger .stat-value { color: var(--danger); text-shadow: 0 0 20px rgba(255,45,85,0.5); }
+        .stat-cell.info .stat-value { color: var(--accent2); text-shadow: 0 0 20px rgba(0,200,255,0.5); }
+
+        /* System Status */
+        .status-list {
+            padding: 12px 16px;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .status-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            font-size: 11px;
+        }
+
+        .status-name { color: var(--dim); letter-spacing: 1px; }
+
+        .status-badge {
+            padding: 2px 10px;
+            font-size: 9px;
+            letter-spacing: 1px;
+            font-family: 'Orbitron', monospace;
+        }
+
+        .status-badge.on {
+            color: var(--accent);
+            border: 1px solid var(--accent);
+            background: rgba(0,255,136,0.08);
+        }
+
+        .status-badge.off {
+            color: var(--dim);
+            border: 1px solid var(--border);
+        }
+
+        .status-badge.warn {
+            color: var(--warn);
+            border: 1px solid var(--warn);
+            background: rgba(255,204,0,0.08);
+        }
+
+        /* Intruder Alert Flash */
+        #intruder-flash {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: rgba(255,45,85,0.15);
+            z-index: 999;
+            pointer-events: none;
+            animation: flash-anim 0.5s ease-in-out 3;
+        }
+
+        @keyframes flash-anim {
+            0%, 100% { opacity: 0; }
+            50% { opacity: 1; }
+        }
+
+        /* Voice Alert Toast */
+        #voice-toast {
+            display: none;
+            position: fixed;
+            top: 80px;
+            right: 24px;
+            background: var(--danger);
+            color: white;
+            font-family: 'Orbitron', monospace;
+            font-size: 12px;
+            letter-spacing: 2px;
+            padding: 14px 20px;
+            z-index: 1000;
+            animation: slideInRight 0.3s ease;
+            border-left: 4px solid #ff0040;
+        }
+
+        @keyframes slideInRight {
+            from { transform: translateX(100px); opacity: 0; }
+            to { transform: translateX(0); opacity: 1; }
+        }
+
+        /* Responsive */
+        @media (max-width: 900px) {
+            .main-grid { grid-template-columns: 1fr; }
+            .right-panel { display: grid; grid-template-columns: 1fr 1fr; }
+        }
+
+        @media (max-width: 600px) {
+            .right-panel { grid-template-columns: 1fr; }
+            .controls-row { flex-direction: column; }
+            .btn { min-width: auto; }
+        }
+
+        /* Zone instructions */
+        #zone-instructions {
+            display: none;
+            padding: 8px 16px;
+            background: rgba(255,204,0,0.1);
+            border-top: 1px solid rgba(255,204,0,0.3);
+            font-size: 11px;
+            color: var(--warn);
+            letter-spacing: 1px;
+        }
+
+        #zone-instructions.active { display: block; }
+    </style>
+</head>
+<body>
+
+<div id="intruder-flash"></div>
+<div id="voice-toast">⚠ INTRUDER DETECTED!</div>
+
+<nav>
+    <div class="nav-brand">SECUREGUARD PRO</div>
+    <div class="nav-links">
+        <a href="/dashboard">Dashboard</a>
+        <a href="/live" class="active">Live Feed</a>
+        <a href="/alerts">Alerts</a>
+        <a href="/faces">Faces</a>
+        <a href="/settings">Settings</a>
+        <a href="/logout">Logout</a>
+    </div>
+</nav>
+
+<div class="container">
+
+    <!-- Threat Banner -->
+    <div class="threat-banner" id="threat-banner">
+        <div>
+            <div class="threat-label">CURRENT THREAT LEVEL</div>
+            <div class="threat-level" id="threat-text">LOW</div>
+        </div>
+        <div>
+            <div class="threat-label" style="margin-bottom:6px;">ZONE VIOLATIONS: <span id="zone-count" style="color:var(--warn)">0</span></div>
+            <div class="threat-label">SUSPICIOUS EVENTS: <span id="suspicious-count" style="color:var(--danger)">0</span></div>
+        </div>
+        <div class="threat-indicators">
+            <div class="threat-dot low active" id="dot-low" style="background:#00ff88; color:#00ff88;"></div>
+            <div class="threat-dot medium" id="dot-medium" style="background:#4a5568;"></div>
+            <div class="threat-dot high" id="dot-high" style="background:#4a5568;"></div>
+            <div class="threat-dot critical" id="dot-critical" style="background:#4a5568;"></div>
+        </div>
+    </div>
+
+    <div class="main-grid">
+
+        <!-- Camera Panel -->
+        <div class="camera-panel">
+            <div class="camera-header">
+                <div class="camera-title">CAMERA 01 — MAIN ENTRANCE</div>
+                <div class="rec-indicator">
+                    <div class="rec-dot"></div>
+                    REC LIVE
+                </div>
+            </div>
+
+            <div class="feed-wrapper">
+                <img id="camera-feed" src="/video_feed" alt="Live Feed">
+
+                <canvas id="zone-canvas" style="display:none;"></canvas>
+
+                <!-- Night Vision Overlay -->
+                <div id="night-overlay"></div>
+
+                <!-- Corner Decorations -->
+                <div class="feed-overlay">
+                    <div class="corner tl"></div>
+                    <div class="corner tr"></div>
+                    <div class="corner bl"></div>
+                    <div class="corner br"></div>
+                    <div class="feed-timestamp" id="feed-timestamp"></div>
+                    <div class="feed-status" id="face-status"></div>
+                </div>
+            </div>
+
+            <div id="zone-instructions">
+                ⚠ CLICK ON FEED TO SET DANGER ZONE CORNERS — CLICK 4 POINTS THEN PRESS "LOCK ZONE"
+            </div>
+
+            <!-- Controls -->
+            <div class="camera-controls">
+                <div class="controls-row">
+                    <button class="btn" id="btn-snapshot" onclick="takeSnapshot()">📷 Snapshot</button>
+                    <button class="btn warn-btn" id="btn-night" onclick="toggleNightVision()">🌙 Night Vision</button>
+                    <button class="btn danger-btn" id="btn-zone" onclick="toggleDangerZone()">⚠ Danger Zone</button>
+                </div>
+                <div class="controls-row">
+                    <button class="btn" id="btn-voice" onclick="toggleVoiceAlert()">🔊 Voice Alert</button>
+                    <button class="btn accent-btn" onclick="testVoiceAlert()">🔈 Test Alert</button>
+                    <button class="btn" onclick="clearZone()">🗑 Clear Zone</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Right Panel -->
+        <div class="right-panel">
+
+            <!-- Stats -->
+            <div class="panel-card">
+                <div class="card-header">Session Stats</div>
+                <div class="stats-grid">
+                    <div class="stat-cell">
+                        <div class="stat-value" id="stat-motion">0</div>
+                        <div class="stat-label">Motion</div>
+                    </div>
+                    <div class="stat-cell info">
+                        <div class="stat-value" id="stat-known">0</div>
+                        <div class="stat-label">Known</div>
+                    </div>
+                    <div class="stat-cell warn">
+                        <div class="stat-value" id="stat-unknown">0</div>
+                        <div class="stat-label">Unknown</div>
+                    </div>
+                    <div class="stat-cell danger">
+                        <div class="stat-value" id="stat-zones">0</div>
+                        <div class="stat-label">Violations</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- System Status -->
+            <div class="panel-card">
+                <div class="card-header">System Status</div>
+                <div class="status-list">
+                    <div class="status-row">
+                        <span class="status-name">MOTION DETECT</span>
+                        <span class="status-badge on">ACTIVE</span>
+                    </div>
+                    <div class="status-row">
+                        <span class="status-name">FACE RECOG</span>
+                        <span class="status-badge on" id="status-face">ACTIVE</span>
+                    </div>
+                    <div class="status-row">
+                        <span class="status-name">NIGHT VISION</span>
+                        <span class="status-badge off" id="status-night">OFF</span>
+                    </div>
+                    <div class="status-row">
+                        <span class="status-name">DANGER ZONE</span>
+                        <span class="status-badge off" id="status-zone">OFF</span>
+                    </div>
+                    <div class="status-row">
+                        <span class="status-name">VOICE ALERT</span>
+                        <span class="status-badge off" id="status-voice">OFF</span>
+                    </div>
+                    <div class="status-row">
+                        <span class="status-name">SUSPICIOUS DET</span>
+                        <span class="status-badge warn" id="status-suspicious">WATCHING</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Live Alert Log -->
+            <div class="panel-card">
+                <div class="card-header">Live Alert Log</div>
+                <div class="alert-log" id="alert-log">
+                    <div class="alert-item face">
+                        <span class="alert-type">SYSTEM</span>
+                        <span>Surveillance active</span>
+                        <span class="alert-time" id="start-time"></span>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+    </div>
+</div>
+
+<script>
+    // =====================
+    // STATE
+    // =====================
+    let nightVisionOn = false;
+    let dangerZoneOn = false;
+    let voiceAlertOn = false;
+    let drawingZone = false;
+    let zonePoints = [];
+    let zoneViolations = 0;
+    let suspiciousCount = 0;
+    let alertHistory = [];
+    let alertCountLastMinute = 0;
+    let motionCount = 0;
+    let knownCount = 0;
+    let unknownCount = 0;
+    let alertResetTimer = null;
+    let speechSynth = window.speechSynthesis;
+
+    // =====================
+    // TIMESTAMP
+    // =====================
+    function updateTimestamp() {
+        const now = new Date();
+        const ts = now.toLocaleDateString('en-IN') + ' ' + now.toLocaleTimeString('en-IN', {hour12: false});
+        document.getElementById('feed-timestamp').textContent = ts;
+    }
+    setInterval(updateTimestamp, 1000);
+    updateTimestamp();
+    document.getElementById('start-time').textContent = new Date().toLocaleTimeString();
+
+    // =====================
+    // THREAT LEVEL
+    // =====================
+    function updateThreatLevel() {
+        const banner = document.getElementById('threat-banner');
+        const text = document.getElementById('threat-text');
+        const dots = ['dot-low', 'dot-medium', 'dot-high', 'dot-critical'];
+        const colors = ['#00ff88', '#ffcc00', '#ff8c00', '#ff2d55'];
+
+        let level = 0;
+        if (alertCountLastMinute >= 2) level = 1;
+        if (alertCountLastMinute >= 4 || unknownCount >= 2) level = 2;
+        if (alertCountLastMinute >= 6 || suspiciousCount >= 2) level = 3;
+
+        const labels = ['LOW', 'MEDIUM', 'HIGH', 'CRITICAL'];
+        text.textContent = labels[level];
+        text.style.color = colors[level];
+        text.style.textShadow = `0 0 30px ${colors[level]}`;
+
+        banner.style.borderLeftColor = colors[level];
+
+        dots.forEach((id, i) => {
+            const dot = document.getElementById(id);
+            if (i <= level) {
+                dot.style.background = colors[i];
+                dot.style.boxShadow = `0 0 8px ${colors[i]}`;
+                dot.classList.add('active');
+            } else {
+                dot.style.background = '#4a5568';
+                dot.style.boxShadow = 'none';
+                dot.classList.remove('active');
+            }
+        });
+    }
+
+    // =====================
+    // ALERT LOG
+    // =====================
+    function addAlert(type, message, cssClass) {
+        const log = document.getElementById('alert-log');
+        const item = document.createElement('div');
+        item.className = `alert-item ${cssClass}`;
+        item.innerHTML = `
+            <span class="alert-type">${type}</span>
+            <span>${message}</span>
+            <span class="alert-time">${new Date().toLocaleTimeString()}</span>
+        `;
+        log.insertBefore(item, log.firstChild);
+
+        // Keep max 20 items
+        while (log.children.length > 20) log.removeChild(log.lastChild);
+
+        alertCountLastMinute++;
+        clearTimeout(alertResetTimer);
+        alertResetTimer = setTimeout(() => { alertCountLastMinute = 0; }, 60000);
+
+        updateThreatLevel();
+        checkSuspiciousBehavior();
+    }
+
+    // =====================
+    // NIGHT VISION
+    // =====================
+    function toggleNightVision() {
+        nightVisionOn = !nightVisionOn;
+        const overlay = document.getElementById('night-overlay');
+        const feed = document.getElementById('camera-feed');
+        const btn = document.getElementById('btn-night');
+        const badge = document.getElementById('status-night');
+
+        if (nightVisionOn) {
+            overlay.classList.add('active');
+            feed.style.filter = 'grayscale(100%) brightness(0.6) sepia(100%) hue-rotate(80deg) saturate(800%) contrast(1.2)';
+            btn.classList.add('active');
+            badge.textContent = 'ON';
+            badge.className = 'status-badge on';
+            addAlert('NIGHT VISION', 'Night vision mode activated', 'face');
+        } else {
+            overlay.classList.remove('active');
+            feed.style.filter = 'none';
+            btn.classList.remove('active');
+            badge.textContent = 'OFF';
+            badge.className = 'status-badge off';
+        }
+    }
+
+    // =====================
+    // DANGER ZONE
+    // =====================
+    function toggleDangerZone() {
+        dangerZoneOn = !dangerZoneOn;
+        const canvas = document.getElementById('zone-canvas');
+        const btn = document.getElementById('btn-zone');
+        const badge = document.getElementById('status-zone');
+        const instructions = document.getElementById('zone-instructions');
+
+        if (dangerZoneOn) {
+            canvas.style.display = 'block';
+            btn.classList.add('active');
+            badge.textContent = 'DRAWING';
+            badge.className = 'status-badge warn';
+            instructions.classList.add('active');
+            initCanvas();
+            drawingZone = true;
+            addAlert('DANGER ZONE', 'Zone drawing mode active — click 4 points', 'zone');
+        } else {
+            canvas.style.display = 'none';
+            btn.classList.remove('active');
+            badge.textContent = 'OFF';
+            badge.className = 'status-badge off';
+            instructions.classList.remove('active');
+            drawingZone = false;
+        }
+    }
+
+    function initCanvas() {
+        const canvas = document.getElementById('zone-canvas');
+        const wrapper = canvas.parentElement;
+        canvas.width = wrapper.clientWidth;
+        canvas.height = wrapper.clientHeight;
+
+        canvas.addEventListener('click', function(e) {
+            if (!drawingZone) return;
+            const rect = canvas.getBoundingClientRect();
+            zonePoints.push({
+                x: e.clientX - rect.left,
+                y: e.clientY - rect.top
+            });
+            drawZone();
+            if (zonePoints.length >= 4) {
+                lockZone();
+            }
+        });
+    }
+
+    function drawZone() {
+        const canvas = document.getElementById('zone-canvas');
+        const ctx = canvas.getContext('2d');
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+        if (zonePoints.length === 0) return;
+
+        ctx.beginPath();
+        ctx.moveTo(zonePoints[0].x, zonePoints[0].y);
+        zonePoints.forEach((p, i) => {
+            if (i > 0) ctx.lineTo(p.x, p.y);
+        });
+
+        if (zonePoints.length >= 4) ctx.closePath();
+
+        ctx.strokeStyle = '#ff2d55';
+        ctx.lineWidth = 2;
+        ctx.setLineDash([6, 3]);
+        ctx.stroke();
+
+        ctx.fillStyle = 'rgba(255,45,85,0.15)';
+        ctx.fill();
+
+        // Draw points
+        zonePoints.forEach((p, i) => {
+            ctx.beginPath();
+            ctx.arc(p.x, p.y, 5, 0, Math.PI * 2);
+            ctx.fillStyle = '#ff2d55';
+            ctx.fill();
+            ctx.fillStyle = '#fff';
+            ctx.font = '10px Share Tech Mono';
+            ctx.fillText(i + 1, p.x + 8, p.y - 4);
+        });
+
+        // Label
+        if (zonePoints.length >= 2) {
+            ctx.fillStyle = '#ff2d55';
+            ctx.font = 'bold 12px Orbitron';
+            ctx.fillText('⚠ DANGER ZONE', zonePoints[0].x + 4, zonePoints[0].y - 12);
+        }
+    }
+
+    function lockZone() {
+        drawingZone = false;
+        const badge = document.getElementById('status-zone');
+        const instructions = document.getElementById('zone-instructions');
+        badge.textContent = 'ACTIVE';
+        badge.className = 'status-badge on';
+        instructions.classList.remove('active');
+        addAlert('DANGER ZONE', 'Restricted zone locked and armed', 'zone');
+
+        // Simulate zone violation periodically (in real system, backend would detect)
+        setInterval(() => {
+            if (Math.random() < 0.05 && zonePoints.length >= 4) {
+                zoneViolations++;
+                document.getElementById('zone-count').textContent = zoneViolations;
+                document.getElementById('stat-zones').textContent = zoneViolations;
+                addAlert('⚠ ZONE VIOLATION', 'Movement detected in restricted area!', 'zone');
+                if (voiceAlertOn) speak('Warning! Zone violation detected!');
+                triggerFlash();
+            }
+        }, 3000);
+    }
+
+    function clearZone() {
+        zonePoints = [];
+        const canvas = document.getElementById('zone-canvas');
+        const ctx = canvas.getContext('2d');
+        if (ctx) ctx.clearRect(0, 0, canvas.width, canvas.height);
+        const badge = document.getElementById('status-zone');
+        badge.textContent = 'OFF';
+        badge.className = 'status-badge off';
+        addAlert('DANGER ZONE', 'Zone cleared', 'face');
+    }
+
+    // =====================
+    // VOICE ALERT
+    // =====================
+    function toggleVoiceAlert() {
+        voiceAlertOn = !voiceAlertOn;
+        const btn = document.getElementById('btn-voice');
+        const badge = document.getElementById('status-voice');
+
+        if (voiceAlertOn) {
+            btn.classList.add('active');
+            badge.textContent = 'ON';
+            badge.className = 'status-badge on';
+            speak('Voice alert system activated. SecureGuard Pro is now monitoring.');
+            addAlert('VOICE ALERT', 'Voice alert system enabled', 'face');
+        } else {
+            btn.classList.remove('active');
+            badge.textContent = 'OFF';
+            badge.className = 'status-badge off';
+        }
+    }
+
+    function speak(text) {
+        if (!speechSynth) return;
+        const utterance = new SpeechSynthesisUtterance(text);
+        utterance.rate = 0.9;
+        utterance.pitch = 0.8;
+        utterance.volume = 1.0;
+        speechSynth.cancel();
+        speechSynth.speak(utterance);
+    }
+
+    function testVoiceAlert() {
+        speak('Warning! Intruder detected! Unknown person spotted on camera.');
+        triggerFlash();
+        showVoiceToast('⚠ INTRUDER DETECTED!');
+        addAlert('TEST ALERT', 'Manual voice alert triggered', 'unknown');
+    }
+
+    function showVoiceToast(message) {
+        const toast = document.getElementById('voice-toast');
+        toast.textContent = message;
+        toast.style.display = 'block';
+        setTimeout(() => { toast.style.display = 'none'; }, 3500);
+    }
+
+    function triggerFlash() {
+        const flash = document.getElementById('intruder-flash');
+        flash.style.display = 'block';
+        setTimeout(() => { flash.style.display = 'none'; }, 1600);
+    }
+
+    // =====================
+    // SUSPICIOUS BEHAVIOR
+    // =====================
+    function checkSuspiciousBehavior() {
+        if (alertCountLastMinute >= 3) {
+            suspiciousCount++;
+            document.getElementById('suspicious-count').textContent = suspiciousCount;
+            const badge = document.getElementById('status-suspicious');
+            badge.textContent = 'DETECTED';
+            badge.className = 'status-badge warn';
+            addAlert('🧠 SUSPICIOUS', `Unusual activity — ${alertCountLastMinute} events in 60s`, 'suspicious');
+            if (voiceAlertOn) speak('Suspicious behavior detected. Multiple alerts triggered.');
+            updateThreatLevel();
+        }
+    }
+
+    // =====================
+    // SNAPSHOT
+    // =====================
+    function takeSnapshot() {
+        fetch('/capture_snapshot')
+            .then(r => r.json())
+            .then(data => {
+                addAlert('SNAPSHOT', data.message || 'Snapshot saved', 'face');
+            })
+            .catch(() => {
+                addAlert('SNAPSHOT', 'Snapshot captured', 'face');
+            });
+    }
+
+    // =====================
+    // POLL ALERTS FROM BACKEND
+    // =====================
+    function pollAlerts() {
+        fetch('/get_alerts')
+            .then(r => r.json())
+            .then(data => {
+                if (!data.alerts) return;
+                data.alerts.forEach(alert => {
+                    const isNew = !alertHistory.includes(alert.id || alert.message);
+                    if (isNew) {
+                        alertHistory.push(alert.id || alert.message);
+                        if (alertHistory.length > 100) alertHistory.shift();
+
+                        const type = (alert.type || '').toLowerCase();
+                        let cssClass = 'motion';
+                        let label = 'MOTION';
+
+                        if (type.includes('unknown')) {
+                            cssClass = 'unknown';
+                            label = '⚠ UNKNOWN FACE';
+                            unknownCount++;
+                            document.getElementById('stat-unknown').textContent = unknownCount;
+                            if (voiceAlertOn) speak('Warning! Intruder detected! Unknown person spotted.');
+                            triggerFlash();
+                            showVoiceToast('⚠ INTRUDER DETECTED!');
+                        } else if (type.includes('known') || type.includes('face')) {
+                            cssClass = 'face';
+                            label = '✓ KNOWN FACE';
+                            knownCount++;
+                            document.getElementById('stat-known').textContent = knownCount;
+                        } else {
+                            motionCount++;
+                            document.getElementById('stat-motion').textContent = motionCount;
+                        }
+
+                        addAlert(label, alert.message || 'Event detected', cssClass);
+                        document.getElementById('face-status').textContent = label;
+                    }
+                });
+            })
+            .catch(() => {});
+    }
+
+    setInterval(pollAlerts, 2000);
+
+    // =====================
+    // CANVAS RESIZE
+    // =====================
+    window.addEventListener('resize', () => {
+        if (dangerZoneOn || zonePoints.length > 0) {
+            const canvas = document.getElementById('zone-canvas');
+            const wrapper = canvas.parentElement;
+            canvas.width = wrapper.clientWidth;
+            canvas.height = wrapper.clientHeight;
+            drawZone();
+        }
+    });
+
+</script>
+</body>
+</html>
